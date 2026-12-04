@@ -31,6 +31,11 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror tests/policy_tests.cpp src/RagdollPolicy.cpp -o /tmp/arp-policy-tests
           /tmp/arp-policy-tests
 
+      - name: Run ragdoll controller math tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror tests/ragdoll_dynamics_tests.cpp src/RagdollDynamics.cpp -o /tmp/arp-dynamics-tests
+          /tmp/arp-dynamics-tests
+
       - name: Build armeabi-v7a plugin
         run: |
           ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=Android.mk NDK_APPLICATION_MK=Application.mk
