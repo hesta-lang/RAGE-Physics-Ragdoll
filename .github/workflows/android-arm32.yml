@@ -1,0 +1,47 @@
+name: Android ARM32 build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-arm32:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ARP
+        uses: actions/checkout@v4
+
+      - name: Install Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r25c
+
+      - name: Fetch AML headers and logger implementation
+        run: |
+          git clone --depth 1 https://github.com/RusJJ/AndroidModLoader.git /tmp/aml
+          mkdir -p include
+          cp -R /tmp/aml/mod include/mod
+          test -f include/mod/amlmod.h
+          test -f include/mod/logger.cpp
+          test -f include/mod/thirdparty/stb_sprintf.h
+
+      - name: Run activation policy tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror tests/policy_tests.cpp src/RagdollPolicy.cpp -o /tmp/arp-policy-tests
+          /tmp/arp-policy-tests
+
+      - name: Build armeabi-v7a plugin
+        run: |
+          ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=Android.mk NDK_APPLICATION_MK=Application.mk
+
+      - name: Verify ELF architecture
+        run: |
+          file libs/armeabi-v7a/libRAGEPhysicsRagdoll.so
+          llvm-readelf -h libs/armeabi-v7a/libRAGEPhysicsRagdoll.so | grep -E 'Class:|Machine:'
+
+      - name: Upload ARM32 plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: RAGE-Physics-Ragdoll-ARM32
+          path: libs/armeabi-v7a/libRAGEPhysicsRagdoll.so
