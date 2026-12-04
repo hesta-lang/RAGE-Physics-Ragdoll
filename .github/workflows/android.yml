@@ -1,0 +1,52 @@
+name: Android ARM32 Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-arm32:
+    name: Build GTA SA 2.00 ARMv7 AML plugin
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Checkout AML headers and logger implementation
+        uses: actions/checkout@v4
+        with:
+          repository: AndroidModLoader/AndroidModLoader
+          ref: main
+          path: AndroidModLoader
+
+      - name: Install Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r26d
+
+      - name: Prepare AML mod SDK files
+        shell: bash
+        run: |
+          mkdir -p include/mod mod
+          cp -R AndroidModLoader/template_of_mod/mod/. include/mod/
+          cp AndroidModLoader/template_of_mod/mod/logger.cpp mod/logger.cpp
+
+      - name: Build ARM32 shared library
+        shell: bash
+        run: |
+          ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=Android.mk NDK_APPLICATION_MK=Application.mk V=1
+          test -f libs/armeabi-v7a/libRAGEPhysicsRagdoll.so
+          file libs/armeabi-v7a/libRAGEPhysicsRagdoll.so
+          readelf -h libs/armeabi-v7a/libRAGEPhysicsRagdoll.so
+
+      - name: Upload ARM32 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RAGE-Physics-Ragdoll-ARM32
+          path: libs/armeabi-v7a/libRAGEPhysicsRagdoll.so
+          if-no-files-found: error
+          retention-days: 14
