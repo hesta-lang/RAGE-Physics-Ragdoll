@@ -33,7 +33,18 @@ jobs:
         run: |
           mkdir -p include/mod mod
           cp -R AndroidModLoader/template_of_mod/mod/. include/mod/
+          cp AndroidModLoader/template_of_mod/mod/logger.cpp include/mod/logger.cpp
           cp AndroidModLoader/template_of_mod/mod/logger.cpp mod/logger.cpp
+          test -f include/mod/amlmod.h
+          test -f include/mod/logger.cpp
+
+      - name: Run controller math tests
+        shell: bash
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror tests/ragdoll_dynamics_tests.cpp src/RagdollDynamics.cpp -o /tmp/arp-dynamics-tests
+          /tmp/arp-dynamics-tests
+          g++ -std=c++17 -Wall -Wextra -Werror tests/policy_tests.cpp src/RagdollPolicy.cpp -o /tmp/arp-policy-tests
+          /tmp/arp-policy-tests
 
       - name: Build ARM32 shared library
         shell: bash
