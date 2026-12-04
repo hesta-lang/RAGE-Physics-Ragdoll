@@ -12,6 +12,9 @@ jobs:
       - name: Checkout ARP
         uses: actions/checkout@v4
 
+      - name: Verify binary analysis tool syntax
+        run: python3 -m py_compile tools/verify_gtasa_binary.py
+
       - name: Fetch pinned RenderWare research source
         run: |
           git clone https://github.com/aap/librw.git third_party/librw
