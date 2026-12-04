@@ -12,6 +12,15 @@ jobs:
       - name: Checkout ARP
         uses: actions/checkout@v4
 
+      - name: Fetch pinned RenderWare research source
+        run: |
+          git clone https://github.com/aap/librw.git third_party/librw
+          git -C third_party/librw checkout --detach 18532c2e13efbc1aa43f0b00b4459831f9414de0
+          test -f third_party/librw/LICENSE
+          test -f third_party/librw/src/rwanim.h
+          test -f third_party/librw/src/rwobjects.h
+          echo "librw research source pinned and verified; not linked into the Android plugin"
+
       - name: Install Android NDK
         uses: nttld/setup-ndk@v1
         with:
