@@ -20,31 +20,36 @@ The goal is to reproduce selected **RAGE/Euphoria-style active-ragdoll behavior*
 - [x] Unit tests for torque direction, damping, force limits and invalid numeric input
 - [x] Inspection of Weapon Display on Player archive and compatibility contract
 - [x] Documented RenderWare/librw and Android reverse-engineering research sources
+- [x] Analyzed the uploaded ARM32 `libGTASA.so` and recorded its exact hash/symbol map
+- [x] Added a local verifier for the analyzed binary fingerprint
 - [ ] Verify Android NDK workflow artifact
-- [ ] Validate exact GTA SA 2.00 ARM32 binary and map native ped/physical/animation APIs
-- [ ] Implement verified RenderWare hierarchy and native physical adapter
-- [ ] Add read-only in-game skeleton/physics diagnostics
+- [ ] Verify the binary's app-version provenance against the installed APK
+- [ ] Implement read-only live HAnim hierarchy diagnostics
+- [ ] Map actual ped bone IDs, parent indices and matrix update timing
+- [ ] Implement the articulated body/constraint adapter
 - [ ] Wire one-ped ragdoll activation and mission-aware pose ownership
 - [ ] Validate weapon object update order in-game
 - [ ] Profile on target device and expand to nearby NPCs
 
 **Important:** the controller core computes torque/force requests, but no GTA gameplay hook currently applies them. This is not yet a working in-game ragdoll and must not be presented as one.
 
-## RenderWare research
+## Binary research
+- [Exact uploaded binary analysis](docs/GTASA_ANDROID_ARM32_BINARY_ANALYSIS.md)
+- Verify the same file locally with `python3 tools/verify_gtasa_binary.py /path/to/libGTASA.so`
 - [RenderWare and Android reverse-engineering research](docs/RENDERWARE_RESEARCH.md)
 - [Pinned third-party source notes](third_party/README.md)
 
-The CI workflow fetches the MIT-licensed [librw](https://github.com/aap/librw) source at a pinned revision into `third_party/librw` for research. It is **not linked into the plugin**: GTA SA Android uses its own RWMBR build, and librw's ABI is not a drop-in match. The Android 2.10 reverse-engineering project is also reference-only; this project targets Android 2.00 ARM32.
+The analyzed file is ELF32 ARM EABI5 and retains useful dynamic symbols for ped control, bone position, HAnim, animation and physical response. Its SHA-256 is recorded in the analysis report. The ELF does not independently prove the APK version 2.00; that version provenance remains to be matched. The CI workflow fetches the MIT-licensed [librw](https://github.com/aap/librw) source at a pinned revision into `third_party/librw` for research. It is **not linked into the plugin**: GTA SA Android uses its own RWMBR build, and librw's ABI is not a drop-in match.
 
 ## Physics direction — no Jolt
 Use GTA San Andreas' existing runtime facilities wherever possible:
-1. Resolve the exact ARM32 `CPed`, `CPhysical`, collision, task and RenderWare hierarchy interfaces.
-2. Feed measured relative orientations and angular velocities into the controller.
-3. Apply the bounded torque/force requests only through verified host-game physical functions.
-4. Use the original animation pose as the active-ragdoll target; add impact response, bracing, stumble and balance recovery as separate controllers.
+1. Read the exact target's RenderWare HAnim hierarchy after the normal animation update.
+2. Determine actual node IDs, parent relationships, matrix layout and update order from live peds.
+3. Use native physical methods only for verified root-level impulses; they do not provide separate physical bodies for each bone.
+4. Build and validate per-limb body state, joint constraints and collision response before writing any bone matrices.
 5. Start with one nearby character and scale only after profiling.
 
-RAGE/Euphoria is not present as a drop-in subsystem in GTA SA. Every address and hook must be verified against the exact target binary.
+RAGE/Euphoria is not present as a drop-in subsystem in GTA SA. Every address and hook must be verified against the exact target binary and runtime module base.
 
 ## Mission and weapon compatibility
 - Mission scripts and cutscene animations retain pose ownership; ragdoll yields per ped and resumes only after control is released.
