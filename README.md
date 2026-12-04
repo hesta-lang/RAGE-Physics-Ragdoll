@@ -19,6 +19,7 @@ The goal is to reproduce selected **RAGE/Euphoria-style active-ragdoll behavior*
 - [x] Initial 14-region / 13-joint logical body layout
 - [x] Unit tests for torque direction, damping, force limits and invalid numeric input
 - [x] Inspection of Weapon Display on Player archive and compatibility contract
+- [x] Documented RenderWare/librw and Android reverse-engineering research sources
 - [ ] Verify Android NDK workflow artifact
 - [ ] Validate exact GTA SA 2.00 ARM32 binary and map native ped/physical/animation APIs
 - [ ] Implement verified RenderWare hierarchy and native physical adapter
@@ -28,6 +29,12 @@ The goal is to reproduce selected **RAGE/Euphoria-style active-ragdoll behavior*
 - [ ] Profile on target device and expand to nearby NPCs
 
 **Important:** the controller core computes torque/force requests, but no GTA gameplay hook currently applies them. This is not yet a working in-game ragdoll and must not be presented as one.
+
+## RenderWare research
+- [RenderWare and Android reverse-engineering research](docs/RENDERWARE_RESEARCH.md)
+- [Pinned third-party source notes](third_party/README.md)
+
+The CI workflow fetches the MIT-licensed [librw](https://github.com/aap/librw) source at a pinned revision into `third_party/librw` for research. It is **not linked into the plugin**: GTA SA Android uses its own RWMBR build, and librw's ABI is not a drop-in match. The Android 2.10 reverse-engineering project is also reference-only; this project targets Android 2.00 ARM32.
 
 ## Physics direction — no Jolt
 Use GTA San Andreas' existing runtime facilities wherever possible:
