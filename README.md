@@ -13,13 +13,14 @@ The project aims to implement an original active-ragdoll system inspired by phys
 
 ## Current status
 
-**Stage 0 — loader and build validation**
+**Stage 0/1 — loader foundation and mission-safe activation policy**
 
 - [x] Repository initialized
 - [x] AML native plugin metadata and game dependency
 - [x] ARM32-only compile guard
 - [x] AML / GTA library diagnostics
 - [x] GitHub Actions ARMv7 build
+- [x] Add a pure, unit-tested activation policy for vehicle, mission, lethal-impact and high-speed-ejection gates
 - [ ] Validate the generated shared library in GTA SA 2.00
 - [ ] Inspect GTA SA 2.00 ped, task, animation and RenderWare interfaces
 - [ ] Read-only skeleton diagnostic
@@ -27,15 +28,17 @@ The project aims to implement an original active-ragdoll system inspired by phys
 - [ ] Mission-aware pose ownership and recovery
 - [ ] Performance profiling and NPC scaling
 
-No gameplay hooks are installed in Stage 0. This is intentional: the first binary must prove that AML loads the correct 32-bit plugin before any game state is modified.
+No gameplay hooks are installed yet. The activation policy is implemented and unit-tested, but it is not wired to live ped events until the GTA SA 2.00 task, animation and vehicle interfaces are verified. This avoids speculative hooks that could break missions.
 
 ## Design constraints
 
 1. GTA's task system and script remain authoritative. Physics must never permanently replace mission tasks.
 2. A ragdoll may temporarily yield pose control to a mission-critical scripted sequence, then resume automatically when safe.
 3. Physics is distance- and activity-budgeted. The design does not assume every ped can run a full articulated simulation simultaneously.
-4. The first physics milestone targets one nearby character and uses a small articulated rig.
-5. All game addresses and hooks must be verified against the exact GTA SA Android 2.00 ARM32 binary before use.
+4. Ragdoll is blocked while a ped is in a vehicle, in a mission-exclusive animation, or under a mission-critical task.
+5. The only planned activation triggers are confirmed lethal impacts and ejections above 22 m/s (79.2 km/h), after the ped is out of the vehicle.
+6. The first physics milestone targets one nearby character and uses a small articulated rig.
+7. All game addresses and hooks must be verified against the exact GTA SA Android 2.00 ARM32 binary before use.
 
 ## Build
 
