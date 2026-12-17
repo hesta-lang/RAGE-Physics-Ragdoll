@@ -3,38 +3,38 @@
 
 using arp::EvaluateRagdollTrigger;
 using arp::PedContext;
-using arp::PolicyConfig;
 using arp::Trigger;
 
 int main()
 {
-    PolicyConfig cfg;
-
     PedContext ped;
-    assert(EvaluateRagdollTrigger(ped, cfg) == Trigger::None);
+    assert(EvaluateRagdollTrigger(ped) == Trigger::None);
+
+    // Non-lethal hits/ordinary impacts and vehicle ejections are not triggers.
+    assert(EvaluateRagdollTrigger(ped) == Trigger::None);
+
+    // A confirmed death activates ragdoll unless a higher-priority game state owns the ped.
+    ped.deathConfirmed = true;
+    assert(EvaluateRagdollTrigger(ped) == Trigger::DeathConfirmed);
 
     ped.inVehicle = true;
-    ped.lethalImpactConfirmed = true;
-    assert(EvaluateRagdollTrigger(ped, cfg) == Trigger::None);
-
+    assert(EvaluateRagdollTrigger(ped) == Trigger::None);
     ped.inVehicle = false;
+
+    ped.deathConfirmed = false;
     ped.missionExclusiveAnimation = true;
-    assert(EvaluateRagdollTrigger(ped, cfg) == Trigger::None);
-
+    assert(EvaluateRagdollTrigger(ped) == Trigger::None);
     ped.missionExclusiveAnimation = false;
+
     ped.missionCriticalTask = true;
-    assert(EvaluateRagdollTrigger(ped, cfg) == Trigger::None);
-
+    assert(EvaluateRagdollTrigger(ped) == Trigger::None);
     ped.missionCriticalTask = false;
-    ped.lethalImpactConfirmed = true;
-    assert(EvaluateRagdollTrigger(ped, cfg) == Trigger::LethalImpact);
 
-    ped.lethalImpactConfirmed = false;
-    ped.wasEjected = true;
-    ped.exitSpeedMetersPerSecond = 21.9f;
-    assert(EvaluateRagdollTrigger(ped, cfg) == Trigger::None);
+    // The adapter confirms a high fall; policy does not guess a height threshold.
+    ped.highFallConfirmed = true;
+    assert(EvaluateRagdollTrigger(ped) == Trigger::HighFallConfirmed);
 
-    ped.exitSpeedMetersPerSecond = 22.0f;
-    assert(EvaluateRagdollTrigger(ped, cfg) == Trigger::HighSpeedEjection);
+    ped.highFallConfirmed = false;
+    assert(EvaluateRagdollTrigger(ped) == Trigger::None);
     return 0;
 }
