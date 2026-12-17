@@ -3,25 +3,22 @@
 
 namespace arp {
 
+// GTA VI-inspired activation policy: ragdoll is a terminal/major-fall state,
+// not a reaction to every hit. The game adapter must confirm these conditions.
 enum class Trigger : uint8_t {
     None = 0,
-    HighSpeedEjection = 1,
-    LethalImpact = 2
+    DeathConfirmed = 1,
+    HighFallConfirmed = 2
 };
 
 struct PedContext {
     bool inVehicle = false;
     bool missionExclusiveAnimation = false;
     bool missionCriticalTask = false;
-    bool lethalImpactConfirmed = false;
-    bool wasEjected = false;
-    float exitSpeedMetersPerSecond = 0.0f;
+    bool deathConfirmed = false;
+    bool highFallConfirmed = false;
 };
 
-struct PolicyConfig {
-    float minimumEjectionSpeed = 22.0f; // 79.2 km/h
-};
-
-Trigger EvaluateRagdollTrigger(const PedContext& ped, const PolicyConfig& config);
+Trigger EvaluateRagdollTrigger(const PedContext& ped);
 
 } // namespace arp
