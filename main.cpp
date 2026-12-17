@@ -2,8 +2,12 @@
 #include <mod/amlmod.h>
 #include <mod/logger.h>
 
-#if !defined(AML32)
-#error "RAGE Physics Ragdoll is ARM32-only. Build with APP_ABI=armeabi-v7a."
+#if defined(__aarch64__)
+#define RAGDOLL_ARCH_NAME "ARM64"
+#elif defined(__arm__)
+#define RAGDOLL_ARCH_NAME "ARM32"
+#else
+#error "Unsupported ABI: build for arm64-v8a or armeabi-v7a."
 #endif
 
 MYMOD(net.hesta.ragephysicsragdoll, RAGE Physics Ragdoll, 0.1.0, hesta-lang)
@@ -22,7 +26,7 @@ namespace
 ON_MOD_PRELOAD()
 {
     logger->SetTag("RAGE Physics Ragdoll");
-    logger->Info("PRELOAD: AML reached the mod; ARM32 build confirmed.");
+    logger->Info("PRELOAD: AML reached the mod; compiled ABI=%s.", RAGDOLL_ARCH_NAME);
 }
 
 ON_MOD_LOAD()
@@ -38,22 +42,22 @@ ON_MOD_LOAD()
 
     gGameSize = aml->GetLibLength("libGTASA.so");
 
-    logger->Info("LOAD_OK: GTA library base=0x%08X size=0x%08X",
-                 static_cast<unsigned int>(gGameBase),
-                 static_cast<unsigned int>(gGameSize));
+    logger->Info("LOAD_OK: GTA library base=0x%llX size=0x%llX",
+                 static_cast<unsigned long long>(gGameBase),
+                 static_cast<unsigned long long>(gGameSize));
 
-    logger->Info("TARGET: GTA SA Android 2.00 / ARM32 / AML >= 1.3.0");
+    logger->Info("TARGET: GTA SA Android 2.00 / %s / AML >= 1.3.0", RAGDOLL_ARCH_NAME);
     logger->Info("SAFE_MODE: no gameplay hooks or memory patches are installed.");
 }
 
 ON_ALL_MODS_LOAD()
 {
-    logger->Info("ALL_MODS_LOADED: diagnostic stage initialized; awaiting runtime validation.");
+    logger->Info("ALL_MODS_LOADED: diagnostic bootstrap initialized; awaiting target-binary validation.");
 }
 
 ON_MOD_UNLOAD()
 {
-    // Stage 0 installs no hooks and allocates no persistent game resources.
+    // No hooks or persistent game resources are installed in this bootstrap stage.
     gGameBase = 0;
     gGameSize = 0;
 }
