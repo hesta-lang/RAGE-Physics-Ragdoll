@@ -2,7 +2,7 @@
 
 namespace arp {
 
-Trigger EvaluateRagdollTrigger(const PedContext& ped, const PolicyConfig& config)
+Trigger EvaluateRagdollTrigger(const PedContext& ped)
 {
     // Never take pose control from a seated ped.
     if (ped.inVehicle)
@@ -12,15 +12,16 @@ Trigger EvaluateRagdollTrigger(const PedContext& ped, const PolicyConfig& config
     if (ped.missionExclusiveAnimation || ped.missionCriticalTask)
         return Trigger::None;
 
-    // Only a confirmed lethal impact may activate this path.
-    if (ped.lethalImpactConfirmed)
-        return Trigger::LethalImpact;
+    // Death is a valid terminal ragdoll trigger.
+    if (ped.deathConfirmed)
+        return Trigger::DeathConfirmed;
 
-    // Ejection is valid only after leaving the vehicle.
-    if (ped.wasEjected &&
-        ped.exitSpeedMetersPerSecond >= config.minimumEjectionSpeed)
-        return Trigger::HighSpeedEjection;
+    // A high fall is valid only after the game adapter confirms the fall
+    // threshold/landing condition. The threshold is intentionally not guessed here.
+    if (ped.highFallConfirmed)
+        return Trigger::HighFallConfirmed;
 
+    // Non-lethal bullets, ordinary impacts and vehicle ejections do not trigger.
     return Trigger::None;
 }
 
