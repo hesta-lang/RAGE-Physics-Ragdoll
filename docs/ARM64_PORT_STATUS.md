@@ -1,61 +1,68 @@
-# Android ARM64 port status
+# Android ARM64 reference analysis
 
-## Selected configuration
+## Uploaded target binary
 
-- Game target: GTA San Andreas Android 2.00, arm64-v8a.
-- Loader: Android Mod Loader (AML) 1.3.0+.
-- Physics behavior: hybrid animation + dynamic articulated response.
-- Initial character scope: CJ and pedestrians, introduced in stages.
-- Runtime direction: use verified GTA/RenderWare facilities; no Jolt dependency.
+- File: libGTASA.so
+- Size: 54,731,968 bytes
+- SHA-256: 92b3714534742cf8e31eba35dbfd5e83871ecb5b936f5519d9b6ef3562234f9e
+- ELF: 64-bit, little-endian, AArch64 shared object.
+- Debug sections and a full symbol table are present.
+- readelf warns: the PHDR segment must occur before any LOAD segment. This may indicate a nonstandard/repacked ELF layout. Verify against the installed game's runtime before treating any RVA as safe to hook.
+- The ELF alone does not prove the APK version/package provenance.
 
-## What this first port changes
+## Active Motion reference archive
 
-- Selects arm64-v8a in the NDK application configuration.
-- Removes the ARM32-only floating-point compiler flag.
-- Removes the ARM32 compile-time guard from the AML bootstrap.
-- Logs the actual compiler ABI at load time.
-- Adds an ARM64 GitHub Actions build and checks the produced shared object is ELF64.
-- Keeps portable joint-controller and mission-policy unit tests in CI.
+- 2.10/ActiveMotion3byMetalogic.so: ELF64 AArch64, 3,876,352 bytes, SHA-256 248766aba11c75add5fe4c2a587a23dce51db6d6737cc08e44050c78c1c190c6.
+- 2.00/ActiveMotion3byMetalogic.so: ELF32 ARM, 3,807,280 bytes, SHA-256 e9d44caede9465ff9f2ac243e638df6e83b9bf9801eaf965c65e9d52b445690d.
+- The ARM64 2.10 binary contains strings/symbol names associated with Jolt, including RagdollSettings, SkeletalAnimation and constraint/solver functions. This is evidence that its implementation embeds or includes Jolt-related code, not proof of its exact internal configuration.
+- The 2.00 binary is 32-bit and must not be used as an ARM64 binary reference.
 
-## Important limitation
+## Useful target symbols discovered
 
-This is an ARM64 bootstrap port, not an in-game ragdoll release. The existing binary research document describes an ELF32 ARMv7 libGTASA.so; its offsets, function signatures, class layouts and hook assumptions must never be reused for ARM64.
+The uploaded game ELF exports RenderWare HAnim and GTA ped symbols. Initial symbol values (ELF virtual addresses/RVAs; not absolute runtime addresses):
 
-No gameplay hooks, bone writes, or physical impulses are installed by this stage. The current controller math produces bounded torque/force requests but has no articulated solver or verified GTA adapter.
+| Symbol | ELF value |
+|---|---:|
+| RpHAnimFrameGetHierarchy | 0x255BA0 |
+| RpHAnimHierarchyGetMatrixArray | 0x255B68 |
+| RpHAnimHierarchyUpdateMatrices | 0x255C20 |
+| CPed::ProcessControl | 0x598730 |
+| CPed::GetBonePosition | 0x59AEE4 |
+| CPlayerPed::SetInitialState | 0x5C0D50 |
 
-## Required ARM64 input
+These are research leads only. They are not approved hook points. Confirm runtime base, function behavior, call timing and ABI before use. The HAnim matrix API is promising for a read-only skeleton probe; do not write matrices yet.
 
-Before implementing live ped access, obtain the exact target libGTASA.so from the user's ARM64 GTA SA 2.00 installation and record:
+## Behavior specification — GTA VI-inspired activation
 
-1. SHA-256 and file size.
-2. ELF class, machine, ABI attributes, build ID and dynamic symbols.
-3. Matching app/package version provenance.
-4. Verified function signatures and runtime module base.
-5. HAnim hierarchy and matrix update timing from a live ped.
+The desired visible behavior is deliberately not ragdoll on every hit:
 
-The ARM32 binary report remains historical research only.
+- Ordinary non-lethal bullets, punches and collisions: keep normal GTA SA hit reactions/animations.
+- Confirmed death: transition to full ragdoll.
+- Confirmed high fall: transition to full ragdoll only after the adapter confirms the configured high-fall event, preferably at/after landing.
+- Vehicle ejection by itself: no ragdoll trigger.
+- Mission-exclusive animation, critical task, cutscene or seated vehicle: retain game ownership and suppress ragdoll.
 
-## Implementation sequence
+The minimum fall height is not specified yet. Do not hardcode an arbitrary number; calibrate it against the target game's fall behavior and expose it as a setting.
 
-1. Build and load the ARM64 diagnostic bootstrap without gameplay hooks.
-2. Verify the exact ARM64 game binary and create a separate symbol/ABI report.
-3. Add read-only HAnim diagnostics for one ped; do not modify matrices.
-4. Map the real skeleton and parent relationships for CJ and representative pedestrian models.
-5. Implement a solver-independent transform adapter and test it off-device.
-6. Add a small articulated constraint solver with bounded work per frame.
-7. Connect one test ped only after pose ownership, mission state and update order are verified.
-8. Add animation-to-ragdoll and ragdoll-to-animation blending.
-9. Expand to nearby peds with a strict active-ragdoll budget and profile on hardware.
+## Implementation status
 
-## Mission safety invariants
+- ARM64 NDK configuration and bootstrap diagnostics are in the feature branch.
+- Death/high-fall-only policy replaces the previous lethal-impact/high-speed-ejection trigger.
+- Unit tests reject ordinary impacts/ejections and preserve mission/vehicle exclusions.
+- No gameplay hooks or bone writes have been installed.
 
-- Never override a ped while in a vehicle.
-- Never override mission-exclusive animations, cutscenes or mission-critical tasks.
-- Preserve mission-owned task/pose control and yield immediately when it takes ownership.
-- Keep the existing high-speed ejection threshold at 22 m/s after the ped has left the vehicle.
-- Require a confirmed lethal impact for the death-triggered path.
-- Do not modify weapon attachments or take ownership away from Weapon Display on Player.
+## Remaining sequence
+
+1. Verify the uploaded target binary matches the installed game.
+2. Build and load the ARM64 diagnostic bootstrap.
+3. Add read-only HAnim diagnostics for one ped.
+4. Map actual skeleton and parent relationships for CJ and representative NPC models.
+5. Determine animation update order and safe pose ownership handoff.
+6. Build the articulated constraint solver and collision representation.
+7. Connect one test ped to death/high-fall triggers only.
+8. Add animation-to-ragdoll transition and grounded/dead-state stabilization.
+9. Expand to nearby NPCs with a strict active-ragdoll budget and profile on hardware.
 
 ## Release gate
 
-Do not label any artifact as a working ragdoll until an in-game test demonstrates stable bone transforms, collision behavior, mission safety, recovery transitions and acceptable frame time on the target device.
+Do not label any artifact as a working ragdoll until in-game tests demonstrate stable bone transforms, collision behavior, mission safety, correct death/high-fall triggers, no activation on non-lethal hits, and acceptable frame time.
